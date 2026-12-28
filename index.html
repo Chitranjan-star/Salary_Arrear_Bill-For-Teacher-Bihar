@@ -63,8 +63,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </div>
 <div class="bar">
 <b>Ek saath bharo:</b><select id="bf"></select>se<select id="bt"></select>
-Adm. PAY<input id="bp" type="number">DA%<input id="bd" type="number">HRA%<input id="bh" type="number" step="0.5">
-Drawn PAY<input id="bq" type="number">DA<input id="be" type="number">HRA<input id="bi" type="number">
+Adm. PAY<input id="bp" type="number">Adm. D.A<input id="bd" type="text" placeholder="% ya ₹">Adm. H.R.A<input id="bh" type="text" placeholder="% ya ₹">
+Drawn PAY<input id="bq" type="number">Drawn D.A<input id="be" type="text" placeholder="% ya ₹">Drawn H.R.A<input id="bi" type="text" placeholder="% ya ₹">
 <button onclick="bulk()">Bharo</button>Mila arrear ₹<input id="am" type="number"><button onclick="addArr()">In mahino mein adjust</button><button onclick="reauto()">DA/HRA dobara ganana</button><button onclick="window.print()">Print / PDF</button>
 </div>
 <div class="bar" id="map" style="display:none"><b>PDF ke amount sahi column mein na hon to chunein:</b>Drawn PAY<select id="m0"></select>D.A<select id="m1"></select>H.R.A<select id="m2"></select></div>
@@ -113,7 +113,7 @@ function val(r){
 const COL=['dr','hr','ap','ad','ah','at','qp','qd','qh','qt','xp','xd','xh','xt','st','nps','tt','net','paid','bal'];
 const INP=['dr','hr','ap','ad','ah','qp','qd','qh','st','nps','paid'],AUTO=['ad','ah','nps'];
 function draw(){
- $('tb').innerHTML=R.map((r,i)=>`<tr><td>${r.m}</td>`+COL.map(c=>INP.includes(c)?`<td><input inputmode="decimal" data-i="${i}" data-c="${c}"></td>`:`<td data-r="${i}-${c}"></td>`).join('')+'</tr>').join('');
+ $('tb').innerHTML=R.map((r,i)=>`<tr><td>${r.m}</td>`+COL.map(c=>INP.includes(c)?`<td><input inputmode="${['dr','hr','ad','ah','qd','qh'].includes(c)?'text':'decimal'}" data-i="${i}" data-c="${c}"></td>`:`<td data-r="${i}-${c}"></td>`).join('')+'</tr>').join('');
  const opt=R.map((r,i)=>`<option value="${i}">${r.m}</option>`).join('');
  $('bf').innerHTML=$('bt').innerHTML=opt;$('bt').value=R.length-1;$('dm').innerHTML=$('bf').innerHTML;calc();
 }
@@ -148,11 +148,31 @@ function words(x){
  let s='';for(const[d,l]of[[1e7,'Crore'],[1e5,'Lakh'],[1e3,'Thousand']]){const q=Math.floor(x/d);if(q){s+=(q<100?w(q):words(q))+' '+l+' ';x%=d}}
  return(s+w(x)).trim();
 }
-$('tb').oninput=e=>{const{i,c}=e.target.dataset,r=R[i],v=e.target.value;
- if(AUTO.includes(c)){v===''?delete r.o[c]:r.o[c]=v}else{r[c]=v;if(c==='dr')r.drm=v!=='';if(c==='hr')r.hrm=v!==''}calc()};
+const clean=v=>String(v).replace(/[,\s]/g,'');
+const asPct=v=>/^\d+(\.\d+)?$/.test(v)&&+v>0&&+v<=100?v+'%':v;
+function setAdm(r,c,v){const rk=c==='ad'?'dr':'hr';
+ if(v.endsWith('%')){r[rk]=v.slice(0,-1);r[rk+'m']=true;delete r.o[c]}
+ else if(v===''){delete r.o[c];r[rk+'m']=false}else r.o[c]=v;}
+const drawnAmt=(r,v)=>v.endsWith('%')&&n(r.qp)?Math.round(n(r.qp)*n(v.slice(0,-1))/100):v;
+$('tb').oninput=e=>{const{i,c}=e.target.dataset,r=R[i];let v=clean(e.target.value);
+ if(c==='ad'||c==='ah')setAdm(r,c,v);
+ else if(c==='nps'){v===''?delete r.o.nps:r.o.nps=v}
+ else{if(c==='dr'||c==='hr'){v=v.replace('%','');r[c+'m']=v!==''}r[c]=v}
+ calc()};
+$('tb').onchange=e=>{const{i,c}=e.target.dataset,r=R[i];
+ if((c==='ad'||c==='ah')&&c in r.o)setAdm(r,c,asPct(String(r.o[c])));
+ if(c==='qd'||c==='qh'){r[c]=asPct(String(r[c]));if(String(r[c]).endsWith('%')&&!n(r.qp))$('msg').textContent='Pehle Drawn PAY bharein, tab % chalega.';r[c]=drawnAmt(r,String(r[c]))}
+ calc()};
 function bulk(){
- const map={ap:'bp',dr:'bd',hr:'bh',qp:'bq',qd:'be',qh:'bi'};
- for(let i=+$('bf').value;i<=+$('bt').value;i++)for(const k in map){const v=$(map[k]).value;if(v!==''){R[i][k]=v;if(k==='dr')R[i].drm=true;if(k==='hr')R[i].hrm=true;if(k==='ap'||k==='dr')delete R[i].o.ad,delete R[i].o.nps;if(k==='ap'||k==='hr')delete R[i].o.ah}}
+ const g=id=>clean($(id).value);
+ for(let i=+$('bf').value;i<=+$('bt').value;i++){const r=R[i];
+  if(g('bp')!==''){r.ap=g('bp');delete r.o.ad;delete r.o.ah;delete r.o.nps}
+  if(g('bq')!=='')r.qp=g('bq');
+  if(g('bd')!=='')setAdm(r,'ad',asPct(g('bd')));
+  if(g('bh')!=='')setAdm(r,'ah',asPct(g('bh')));
+  if(g('be')!=='')r.qd=drawnAmt(r,asPct(g('be')));
+  if(g('bi')!=='')r.qh=drawnAmt(r,asPct(g('bi')));
+ }
  calc();
 }
 function reauto(){R.forEach(r=>{delete r.o.ad;delete r.o.ah});calc();$('msg').textContent='DA aur HRA rate se dobara ban gaye.'}
