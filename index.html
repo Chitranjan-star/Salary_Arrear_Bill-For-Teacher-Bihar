@@ -48,11 +48,17 @@ td input{width:100%;min-width:0;font-size:11px;padding:1px 0;line-height:1.15}
 thead th{height:30px;padding:5px 0}tbody td,tfoot td{height:28px;padding:4px 0;vertical-align:middle}td input{padding:4px 0}
 @media print{thead th{height:6mm;padding:0}tbody td{height:4.8mm;padding:0}tfoot td{height:6mm;padding:0}td input{padding:0}.sheet .res{line-height:1.2;margin:2px 0;font-size:12.5px}.sheet .sign{margin-top:18px}.sheet .info{margin:2px 0;font-size:13px}.sheet h2{font-size:17px;margin:0}}
 .info input{text-transform:uppercase}
+/* header words inside lines */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.sheet thead th{font-size:10px;padding-left:2px;padding-right:2px}
+.sheet thead tr:first-child th:nth-child(1){width:4.6%}
+.sheet thead tr:first-child th:nth-child(n+8){width:6.4%}
+@media print{.sheet thead th{font-size:9.5px}}
 </style></head><body>
 <div class="bar"><b>D.A kab se badha:</b><span id="da" style="display:contents"></span><button onclick="addDA()">+ Naya D.A</button><button onclick="useDA()">D.A table mein lagao</button></div>
 <div class="bar"><span id="sv"></span><button onclick="backup()">Backup save</button>Backup kholein<input type="file" accept=".json" style="width:210px" onchange="if(this.files[0])restore(this.files[0])"><button onclick="fresh()">Naya shuru karein</button></div>
 <div class="bar">
-Kokila font file (na dikhe to):<input type="file" id="font" accept=".ttf,.otf"><b>PDF upload:</b><input type="file" id="pdf" accept="application/pdf" multiple><span>(10 tak)</span><select id="pick" style="width:220px;display:none"></select>
+<b>PDF upload:</b><input type="file" id="pdf" accept="application/pdf" multiple><span>(10 tak)</span><select id="pick" style="width:220px;display:none"></select>
 <span>Mahina</span><input type="month" id="from" value="2025-01" style="width:130px"><input type="month" id="to" value="2026-08" style="width:130px"><button onclick="make()">Mahine banao</button>
 </div>
 <div class="bar">
@@ -62,12 +68,13 @@ Drawn PAY<input id="bq" type="number">DA<input id="be" type="number">HRA<input i
 <button onclick="bulk()">Bharo</button>Mila arrear ₹<input id="am" type="number"><button onclick="addArr()">In mahino mein adjust</button><button onclick="reauto()">DA/HRA dobara ganana</button><button onclick="window.print()">Print / PDF</button>
 </div>
 <div class="bar" id="map" style="display:none"><b>PDF ke amount sahi column mein na hon to chunein:</b>Drawn PAY<select id="m0"></select>D.A<select id="m1"></select>H.R.A<select id="m2"></select></div>
+<div class="bar"><b>Mahina:</b><select id="dm"></select><button onclick="delMonth()">Mahina hatao</button><input type="month" id="nm" style="width:170px"><button onclick="addMonth()">Mahina jodo</button></div>
+<div class="bar"><b>Table column (tick hatane se chhup jayega):</b><span id="cols" style="display:contents"></span></div>
 <div id="msg">PDF upload karein ya Adm. PAY type karein. Peela khana = haath se/PDF se aaya alag amount.</div>
 <div class="wrap"><div class="sheet">
 <h2>SALARY DIFFERENCE STATEMENT</h2>
 <div class="info" id="info"></div>
 <table>
-<colgroup><col style="width:4.5%"><col span="18"><col style="width:6%"><col style="width:6%"></colgroup>
 <thead>
 <tr><th rowspan="2">MONTH</th><th rowspan="2">RATE OF D.A %</th><th rowspan="2">H.R.A %</th><th colspan="4">ADMISSIBLE AMOUNT</th><th colspan="4">DRAWN AMOUNT</th><th colspan="4">DIFFERENCE AMOUNT</th><th colspan="3">DEDUCTION</th><th rowspan="2">PAY AMOUNT</th><th rowspan="2">MILA HUA ARREAR</th><th rowspan="2">BAKI ARREAR</th></tr>
 <tr><th>PAY</th><th>D.A</th><th>H.R.A</th><th>TOTAL</th><th>PAY</th><th>D.A</th><th>H.R.A</th><th>TOTAL</th><th>PAY</th><th>D.A</th><th>H.R.A</th><th>TOTAL</th><th>SER. TAX</th><th>NPS</th><th>TOTAL</th></tr>
@@ -108,7 +115,7 @@ const INP=['dr','hr','ap','ad','ah','qp','qd','qh','st','nps','paid'],AUTO=['ad'
 function draw(){
  $('tb').innerHTML=R.map((r,i)=>`<tr><td>${r.m}</td>`+COL.map(c=>INP.includes(c)?`<td><input inputmode="decimal" data-i="${i}" data-c="${c}"></td>`:`<td data-r="${i}-${c}"></td>`).join('')+'</tr>').join('');
  const opt=R.map((r,i)=>`<option value="${i}">${r.m}</option>`).join('');
- $('bf').innerHTML=$('bt').innerHTML=opt;$('bt').value=R.length-1;calc();
+ $('bf').innerHTML=$('bt').innerHTML=opt;$('bt').value=R.length-1;$('dm').innerHTML=$('bf').innerHTML;calc();
 }
 function calc(){
  const T={};
@@ -132,7 +139,7 @@ function calc(){
  $('final').textContent=(fin<0?'Adhik bhugtan (wapas karna hai): ₹':'Baki arrear (dena hai): ₹')+Math.abs(fin);
  $('words').textContent='Rupees '+words(Math.abs(fin))+' Only';
  if(R.every(r=>r.ap==='')){$('final').textContent='Arrear ke liye Adm. PAY, DA% aur HRA% bharein.';$('words').textContent=''}
- save();
+ applyHide();save();
 }
 function words(x){
  if(!x)return'Zero';
@@ -292,20 +299,40 @@ $('pdf').onchange=async e=>{
  if(done.length){S=done;$('pick').innerHTML='';S.forEach((d,i)=>$('pick').add(new Option((i+1)+'. '+(d.f[0]||d.file),i)));$('pick').style.display='';show(0)}
  $('msg').textContent=(all.slice(0,10).length-fail.length)+' PDF padhi gayi, '+done.length+' statement bane.'+note+' Ab Adm. PAY, DA%, HRA% bharein.';
 };
-$('font').onchange=async e=>{const f=e.target.files[0];if(!f)return;
- try{document.fonts.add(await new FontFace('UploadedKokila',await f.arrayBuffer()).load());$('msg').textContent='Kokila font lag gaya.'}
- catch(x){$('msg').textContent='Ye font file nahi khuli.'}};
+
 $('info').addEventListener('input',e=>{const t=e.target,a=t.selectionStart,b=t.selectionEnd;t.value=t.value.toUpperCase();t.setSelectionRange(a,b)});
+let HID=[];
+const GRP={dr:['D.A %',[1],[1],[]],hr:['H.R.A %',[2],[2],[]],adm:['Admissible',[3,4,5,6],[3],[0,1,2,3]],drw:['Drawn',[7,8,9,10],[4],[4,5,6,7]],dif:['Difference',[11,12,13,14],[5],[8,9,10,11]],ded:['Deduction',[15,16,17],[6],[12,13,14]],pay:['Pay Amount',[18],[7],[]],mil:['Mila Arrear',[19],[8],[]],bal:['Baki Arrear',[20],[9],[]]};
+function applyHide(){
+ const t=$('tb').parentNode,h=t.tHead.rows,off={b:[],a:[],c:[]};
+ HID.forEach(k=>{const g=GRP[k];off.b.push(...g[1]);off.a.push(...g[2]);off.c.push(...g[3])});
+ const set=(el,x)=>el.style.display=x?'none':'';
+ [...$('tb').rows].forEach(r=>[...r.cells].forEach((c,i)=>set(c,off.b.includes(i))));
+ [...h[0].cells].forEach((c,i)=>set(c,off.a.includes(i)));
+ [...h[1].cells].forEach((c,i)=>set(c,off.c.includes(i)));
+ const f=$('tf').rows[0];if(f){f.cells[0].colSpan=3-[1,2].filter(i=>off.b.includes(i)).length;[...f.cells].forEach((c,i)=>i&&set(c,off.b.includes(i+2)))}
+}
+$('cols').innerHTML=Object.entries(GRP).map(([k,g])=>`<label style="white-space:nowrap"><input type="checkbox" value="${k}" checked style="width:auto">${g[0]}</label>`).join(' ');
+function syncCols(){[...$('cols').querySelectorAll('input')].forEach(c=>c.checked=!HID.includes(c.value))}
+$('cols').onchange=()=>{HID=[...$('cols').querySelectorAll('input')].filter(c=>!c.checked).map(c=>c.value);applyHide();save()};
+function setPeriod(){$('per').value=R[0].m+' TO '+R[R.length-1].m;draw()}
+function delMonth(){if(R.length<2)return $('msg').textContent='Kam se kam ek mahina rahega.';const i=+$('dm').value,m=R[i].m;if(!confirm(m+' hatana hai?'))return;R.splice(i,1);setPeriod();$('msg').textContent=m+' hata diya.'}
+function addMonth(){
+ const[y,m]=$('nm').value.split('-').map(Number);if(!y)return $('msg').textContent='Jodne wala mahina chunein.';
+ const k=M[m-1]+'-'+String(y).slice(2);if(R.some(r=>r.m===k))return $('msg').textContent=k+' pehle se hai.';
+ const o=x=>{const[a,b]=x.split('-');return +b*12+M.indexOf(a)};
+ R.push(blank(k));R.sort((a,b)=>o(a.m)-o(b.m));setPeriod();$('msg').textContent=k+' jud gaya.';
+}
 const KEY='salaryArrearV1';
-let DA=[['2024-07',53],['2025-01',55],['2025-07',58],['2026-01',60]],ready=false;
-const state=()=>({S,cur,DA,now:snap()});
+let DA=[['2024-07',53],['2025-01',55],['2025-07',58],['2026-01',60],['2026-07',63]],ready=false;
+const state=()=>({S,cur,DA,HID,now:snap()});
 function save(){
  if(!ready)return;
  try{localStorage.setItem(KEY,JSON.stringify(state()));$('sv').textContent='✓ Auto save hua '+new Date().toLocaleTimeString()}
  catch(e){$('sv').textContent='Auto save nahi ho raha. "Backup save" dabayein.'}
 }
 function apply(x){
- S=x.S||[];cur=x.cur||0;DA=x.DA||DA;const d=x.now;
+ S=x.S||[];cur=x.cur||0;DA=x.DA||DA;HID=x.HID||[];syncCols();const d=x.now;
  if(S.length){$('pick').innerHTML='';S.forEach((d,i)=>$('pick').add(new Option((i+1)+'. '+(d.f[0]||d.file),i)));$('pick').value=cur;S[cur]={...S[cur],...d}}
  $('pick').style.display=S.length?'':'none';
  R=d.R;RAW=d.RAW;$('lump').value=d.lump;F.forEach((f,k)=>$(f[0]).value=d.f[k]);
@@ -317,7 +344,7 @@ function drawDA(){
  DA.sort((a,b)=>a[0].localeCompare(b[0]));
  $('da').innerHTML=DA.map((d,i)=>`<span class="dai"><input type="month" value="${d[0]}" onchange="DA[${i}][0]=this.value;drawDA();calc();save()"> se <input type="number" value="${d[1]}" onchange="DA[${i}][1]=+this.value;drawDA();calc();save()">% ${i?`<b>(${d[1]-DA[i-1][1]>=0?'+':''}${d[1]-DA[i-1][1]}% badha)</b>`:''} <button onclick="DA.splice(${i},1);drawDA();calc();save()">✕</button></span>`).join('');
 }
-function addDA(){DA.push(['2026-07',DA.length?DA[DA.length-1][1]:0]);drawDA();calc();save()}
+function addDA(){DA.push(['2027-01',DA.length?DA[DA.length-1][1]:0]);drawDA();calc();save()}
 function useDA(){
  let c=0;
  R.forEach(r=>{const k='20'+r.m.slice(4)+'-'+String(M.indexOf(r.m.slice(0,3))+1).padStart(2,'0');const d=DA.filter(d=>d[0]&&d[0]<=k).pop();if(d){r.drm=false;delete r.o.ad;c++}});
