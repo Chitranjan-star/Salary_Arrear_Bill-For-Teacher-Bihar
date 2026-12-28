@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salary Arrear Calculator</title>
+<style>
+body{font-family:Kokila,UploadedKokila,'Noto Sans Devanagari',serif;margin:0;background:#e9eef0;color:#111}
+.bar{background:#0f4c5c;color:#fff;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.bar input,.bar select{width:74px;padding:4px}.bar input[type=file]{width:210px}
+button{padding:7px 11px;border:0;border-radius:4px;background:#ffd166;font-weight:bold;cursor:pointer}
+#msg{padding:6px 10px;font-size:13px;color:#8a3b00}
+.wrap{overflow-x:auto;padding:8px}.sheet{background:#fff;min-width:1180px;padding:14px}
+h2{text-align:center;margin:4px;font-size:17px}
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 14px;font-size:13px;font-weight:bold;margin:8px 0}
+.info label{display:flex;gap:4px}.info input{flex:1;border:0;border-bottom:1px dotted #555;font:inherit}
+table{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}
+th,td{border:1px solid #000;text-align:center;padding:1px;overflow:hidden}
+td input{width:100%;border:0;text-align:center;font-size:11px;padding:3px 0;background:#f1f8fb}
+td input.man{background:#fff1a8}
+tfoot td{font-weight:bold;padding:4px 1px}
+.res{margin:10px 0;font-size:14px;line-height:1.9;font-weight:bold}
+.res input{width:110px}
+.sign{display:flex;justify-content:space-between;margin-top:55px;font-weight:bold;font-size:13px}
+@media print{@page{size:A4 landscape;margin:7mm}body{background:#fff}.bar,#msg,.x{display:none}.wrap{padding:0;overflow:visible}
+.sheet{min-width:0;padding:0}table{font-size:8.5px}td input{font-size:8.5px;background:none!important;padding:1px 0}tr{break-inside:avoid}}
+input,select,button{font-family:inherit}
+body{font-size:18px}.bar,#msg{font-size:17px}h2{font-size:24px}.info,.sign{font-size:18px}.res{font-size:20px}
+table{font-size:15px}td input{font-size:15px}
+@media print{table,td input{font-size:11.5px}}
+tr.arr td,tr.arr td input{color:#c00;font-weight:bold}tr.arr td{background:#ffe5e5}
+@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.dai{white-space:nowrap}.dai input[type=month]{width:170px}.dai input[type=number]{width:60px}
+#from,#to{width:170px!important}#pick{width:auto!important}
+table{table-layout:auto}th,td{overflow:visible}td{white-space:nowrap}td input{min-width:7ch;box-sizing:border-box}
+.sheet{width:max-content}.info input{min-width:0}
+@media print{.sheet{width:auto}td input{min-width:0;width:6ch}table{font-size:10px}td input{font-size:10px}th,td{padding:1px 0}}
+/* A4 landscape fit */
+.sheet{width:283mm;min-width:0;box-sizing:border-box;padding:8px;margin:0 auto}
+table{table-layout:fixed;width:100%;font-size:11px}
+th,td{padding:1px 0;line-height:1.15;overflow-wrap:anywhere}td{white-space:nowrap}
+td input{width:100%;min-width:0;font-size:11px;padding:1px 0;line-height:1.15}
+.info{font-size:14px;margin:4px 0;gap:2px 12px}h2{font-size:19px;margin:2px}
+.res{font-size:14px;line-height:1.35;margin:4px 0}.sign{font-size:13px;margin-top:30px}
+@media print{@page{size:A4 landscape;margin:6mm}.sheet{width:100%;padding:0 2px;margin:0}table,td input{font-size:10.5px}td input{width:100%}.res input{border:0}}
+.dai{white-space:normal;display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%}.dai input[type=month]{width:150px}.bar{box-sizing:border-box;max-width:100vw}
+.sheet th,.sheet td,.info label,.res,.sign span{word-break:keep-all;overflow-wrap:normal;hyphens:none}
+.info label{white-space:nowrap}
+@media print{table{font-size:10px}td input{font-size:10px}th{font-size:9.5px}}
+/* row height */
+thead th{height:30px;padding:5px 0}tbody td,tfoot td{height:28px;padding:4px 0;vertical-align:middle}td input{padding:4px 0}
+@media print{thead th{height:6mm;padding:0}tbody td{height:4.8mm;padding:0}tfoot td{height:6mm;padding:0}td input{padding:0}.sheet .res{line-height:1.2;margin:2px 0;font-size:12.5px}.sheet .sign{margin-top:18px}.sheet .info{margin:2px 0;font-size:13px}.sheet h2{font-size:17px;margin:0}}
+.info input{text-transform:uppercase}
+</style></head><body>
+<div class="bar"><b>D.A kab se badha:</b><span id="da" style="display:contents"></span><button onclick="addDA()">+ Naya D.A</button><button onclick="useDA()">D.A table mein lagao</button></div>
+<div class="bar"><span id="sv"></span><button onclick="backup()">Backup save</button>Backup kholein<input type="file" accept=".json" style="width:210px" onchange="if(this.files[0])restore(this.files[0])"><button onclick="fresh()">Naya shuru karein</button></div>
+<div class="bar">
+Kokila font file (na dikhe to):<input type="file" id="font" accept=".ttf,.otf"><b>PDF upload:</b><input type="file" id="pdf" accept="application/pdf" multiple><span>(10 tak)</span><select id="pick" style="width:220px;display:none"></select>
+<span>Mahina</span><input type="month" id="from" value="2025-01" style="width:130px"><input type="month" id="to" value="2026-08" style="width:130px"><button onclick="make()">Mahine banao</button>
+</div>
+<div class="bar">
+<b>Ek saath bharo:</b><select id="bf"></select>se<select id="bt"></select>
+Adm. PAY<input id="bp" type="number">DA%<input id="bd" type="number">HRA%<input id="bh" type="number" step="0.5">
+Drawn PAY<input id="bq" type="number">DA<input id="be" type="number">HRA<input id="bi" type="number">
+<button onclick="bulk()">Bharo</button>Mila arrear ₹<input id="am" type="number"><button onclick="addArr()">In mahino mein adjust</button><button onclick="reauto()">DA/HRA dobara ganana</button><button onclick="window.print()">Print / PDF</button>
+</div>
+<div class="bar" id="map" style="display:none"><b>PDF ke amount sahi column mein na hon to chunein:</b>Drawn PAY<select id="m0"></select>D.A<select id="m1"></select>H.R.A<select id="m2"></select></div>
+<div id="msg">PDF upload karein ya Adm. PAY type karein. Peela khana = haath se/PDF se aaya alag amount.</div>
+<div class="wrap"><div class="sheet">
+<h2>SALARY DIFFERENCE STATEMENT</h2>
+<div class="info" id="info"></div>
+<table>
+<colgroup><col style="width:4.5%"><col span="18"><col style="width:6%"><col style="width:6%"></colgroup>
+<thead>
+<tr><th rowspan="2">MONTH</th><th rowspan="2">RATE OF D.A %</th><th rowspan="2">H.R.A %</th><th colspan="4">ADMISSIBLE AMOUNT</th><th colspan="4">DRAWN AMOUNT</th><th colspan="4">DIFFERENCE AMOUNT</th><th colspan="3">DEDUCTION</th><th rowspan="2">PAY AMOUNT</th><th rowspan="2">MILA HUA ARREAR</th><th rowspan="2">BAKI ARREAR</th></tr>
+<tr><th>PAY</th><th>D.A</th><th>H.R.A</th><th>TOTAL</th><th>PAY</th><th>D.A</th><th>H.R.A</th><th>TOTAL</th><th>PAY</th><th>D.A</th><th>H.R.A</th><th>TOTAL</th><th>SER. TAX</th><th>NPS</th><th>TOTAL</th></tr>
+</thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table>
+<div class="res">
+<div>Kul net arrear: ₹<span id="net">0</span></div>
+<div>Mahine-war mila hua: ₹<span id="paidm">0</span> &nbsp; | &nbsp; Ek-musht mila hua arrear: ₹<input id="lump" type="number" value="0" oninput="calc()"></div>
+<div id="arr" style="color:#c00"></div><div id="final"></div><div id="words"></div>
+</div>
+<div class="sign"><span>SIGNATURE OF EXCLUSIVE TEACHER</span><span>SIGNATURE OF BLOCK EDUCATION OFFICER WITH SEAL</span></div>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),M='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const F=[['name','NAME'],['des','DESIGNATION'],['cls','CLASS'],['sch','NAME OF SCHOOL'],['blk','BLOCK'],['dist','DIST'],['pran','PRAN NO'],['per','PERIOD']];
+$('info').innerHTML=F.map(f=>`<label>${f[1]}:<input id="${f[0]}"></label>`).join('');
+let R=[];
+const blank=m=>({m,dr:'',hr:'',ap:'',qp:'',qd:'',qh:'',st:'',paid:'',o:{}});
+function make(){
+ let [y,m]=$('from').value.split('-').map(Number),[Y,N]=$('to').value.split('-').map(Number);
+ if(!y||!Y||y*12+m>Y*12+N)return $('msg').textContent='Mahina sahi chunein.';
+ const old=Object.fromEntries(R.map(r=>[r.m,r]));R=[];
+ while(y*12+m<=Y*12+N){const k=M[m-1]+'-'+String(y).slice(2);R.push(old[k]||blank(k));if(++m>12){m=1;y++}}
+ $('per').value=R[0].m+' TO '+R[R.length-1].m;draw();
+}
+const n=v=>Number(v)||0;
+function val(r){
+ const v={};const pick=(k,a)=>v[k]=k in r.o?n(r.o[k]):a;
+ v.ap=n(r.ap);pick('ad',Math.round(v.ap*n(r.dr)/100));pick('ah',Math.round(v.ap*n(r.hr)/100));v.at=v.ap+v.ad+v.ah;
+ v.qt=n(r.qp)+n(r.qd)+n(r.qh);
+ const z=r.ap==='';v.xp=z?0:v.ap-n(r.qp);v.xd=z?0:v.ad-n(r.qd);v.xh=z?0:v.ah-n(r.qh);v.xt=v.xp+v.xd+v.xh;
+ pick('nps',Math.max(0,Math.round((v.xp+v.xd)*.1)));
+ v.tt=n(r.st)+v.nps;v.net=v.xt-v.tt;v.bal=v.net-n(r.paid);return v;
+}
+const COL=['dr','hr','ap','ad','ah','at','qp','qd','qh','qt','xp','xd','xh','xt','st','nps','tt','net','paid','bal'];
+const INP=['dr','hr','ap','ad','ah','qp','qd','qh','st','nps','paid'],AUTO=['ad','ah','nps'];
+function draw(){
+ $('tb').innerHTML=R.map((r,i)=>`<tr><td>${r.m}</td>`+COL.map(c=>INP.includes(c)?`<td><input inputmode="decimal" data-i="${i}" data-c="${c}"></td>`:`<td data-r="${i}-${c}"></td>`).join('')+'</tr>').join('');
+ const opt=R.map((r,i)=>`<option value="${i}">${r.m}</option>`).join('');
+ $('bf').innerHTML=$('bt').innerHTML=opt;$('bt').value=R.length-1;calc();
+}
+function calc(){
+ const T={};
+ R.forEach((r,i)=>{const k='20'+r.m.slice(4)+'-'+String(M.indexOf(r.m.slice(0,3))+1).padStart(2,'0'),d=DA.filter(d=>d[0]&&d[0]<=k).pop();
+  if(!r.drm&&d)r.dr=d[1];
+  if(!r.hrm&&n(r.qp))r.hr=Math.round(n(r.qh)/n(r.qp)*1000)/10;
+  const v=val(r);
+  COL.forEach(c=>{
+   if(!['dr','hr'].includes(c))T[c]=(T[c]||0)+(c in v?v[c]:n(r[c]));
+   const el=document.querySelector(`[data-i="${i}"][data-c="${c}"]`);
+   if(el){if(el!==document.activeElement)el.value=AUTO.includes(c)?v[c]:r[c];el.classList.toggle('man',c in r.o)}
+   else document.querySelector(`[data-r="${i}-${c}"]`).textContent=v[c];
+  });
+ });
+ $('tf').innerHTML='<tr><td colspan="3">TOTAL</td>'+COL.slice(2).map(c=>`<td>${T[c]||0}</td>`).join('')+'</tr>';
+ const net=T.net||0,pm=T.paid||0,fin=net-pm-n($('lump').value);
+ const G={};
+ R.forEach((r,i)=>{const on=!!n(r.paid);$('tb').rows[i].classList.toggle('arr',on);if(on){const k=r.src||'Mila hua arrear';(G[k]=G[k]||[]).push(r.m)}});
+ $('arr').innerHTML=Object.entries(G).map(([k,m])=>`${k}: <u>${m[0]}${m.length>1?' se '+m[m.length-1]+' tak':''}</u> adjust kiya`).join('<br>');
+ $('net').textContent=net;$('paidm').textContent=pm;
+ $('final').textContent=(fin<0?'Adhik bhugtan (wapas karna hai): ₹':'Baki arrear (dena hai): ₹')+Math.abs(fin);
+ $('words').textContent='Rupees '+words(Math.abs(fin))+' Only';
+ if(R.every(r=>r.ap==='')){$('final').textContent='Arrear ke liye Adm. PAY, DA% aur HRA% bharein.';$('words').textContent=''}
+ save();
+}
+function words(x){
+ if(!x)return'Zero';
+ const a='Zero One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' '),b='x x Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety'.split(' ');
+ const w=k=>k<20?(k?a[k]:''):k<100?b[k/10|0]+(k%10?' '+a[k%10]:''):a[k/100|0]+' Hundred '+w(k%100);
+ let s='';for(const[d,l]of[[1e7,'Crore'],[1e5,'Lakh'],[1e3,'Thousand']]){const q=Math.floor(x/d);if(q){s+=(q<100?w(q):words(q))+' '+l+' ';x%=d}}
+ return(s+w(x)).trim();
+}
+$('tb').oninput=e=>{const{i,c}=e.target.dataset,r=R[i],v=e.target.value;
+ if(AUTO.includes(c)){v===''?delete r.o[c]:r.o[c]=v}else{r[c]=v;if(c==='dr')r.drm=v!=='';if(c==='hr')r.hrm=v!==''}calc()};
+function bulk(){
+ const map={ap:'bp',dr:'bd',hr:'bh',qp:'bq',qd:'be',qh:'bi'};
+ for(let i=+$('bf').value;i<=+$('bt').value;i++)for(const k in map){const v=$(map[k]).value;if(v!==''){R[i][k]=v;if(k==='dr')R[i].drm=true;if(k==='hr')R[i].hrm=true;if(k==='ap'||k==='dr')delete R[i].o.ad,delete R[i].o.nps;if(k==='ap'||k==='hr')delete R[i].o.ah}}
+ calc();
+}
+function reauto(){R.forEach(r=>{delete r.o.ad;delete r.o.ah});calc();$('msg').textContent='DA aur HRA rate se dobara ban gaye.'}
+let RAW=null;
+const MRE=/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b[\s,\-\/'.]*((?:20)?\d{2}(?![\d,.]))?|(?<![\d\/\-])(0?[1-9]|1[0-2])[\/\-](20\d{2})(?![\d\/\-])/gi;
+function months(l,fy){return[...l.matchAll(MRE)].map(x=>{
+ const i=x[1]?M.findIndex(a=>a.toLowerCase()===x[1].toLowerCase()):x[3]-1;
+ const y=x[2]||x[4]||(fy?(i>=2?fy:fy+1):'');return y?{k:M[i]+'-'+String(y).slice(-2),t:x[0]}:null}).filter(Boolean)}
+const nums=l=>(l.replace(/\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}/g,' ').match(/(?<![A-Za-z\d])\d[\d,]*(\.\d+)?(?![A-Za-z\d])/g)||[]).map(x=>Math.round(+x.replace(/,/g,'')));
+function guess(d){for(let i=0;i+2<d.length;i++){const p=d[i],a=d[i+1]/p,h=d[i+2]/p;if(p>=5000&&a>=.3&&a<=.75&&h>=.03&&h<=.3)return[i,i+1,i+2]}return null}
+function generic(lines){
+ const x=lines.join('\n').match(/(20\d{2})\s?-\s?(?:20)?\d{2}\b(?![\-\/])/),fy=x?+x[1]:0,rows={};
+ const head=lines.find(l=>months(l,fy).length>=3);
+ if(head){
+  const ks=months(head,fy).map(m=>m.k);
+  [/basic|^\W*pay\b/i,/\bD\.?A\b|dearness/i,/\bH\.?R\.?A\b|house rent/i].forEach((re,j)=>{
+   const l=lines.find(l=>re.test(l)&&nums(l).length>=ks.length);if(!l)return;
+   let d=nums(l);d=d.length===ks.length+1?d.slice(0,-1):d.slice(-ks.length);
+   ks.forEach((k,i)=>(rows[k]=rows[k]||[0,0,0])[j]=d[i]);
+  });
+ }
+ if(!Object.keys(rows).length)for(const l of lines){
+  const m=months(l,fy)[0];if(!m)continue;const d=nums(l.replace(m.t,' '));
+  if(d.length&&(!rows[m.k]||(!guess(rows[m.k])&&guess(d))))rows[m.k]=d;
+ }
+ return rows;
+}
+const order=k=>{const[m,y]=k.split('-');return +y*12+M.indexOf(m)};
+function fill(){for(const r of R){const d=RAW.rows[r.m]||[];[r.qp,r.qd,r.qh]=RAW.c.map(i=>d[i]??'')}calc()}
+function panel(){
+ $('map').style.display=RAW?'':'none';if(!RAW)return;
+ const s=Object.values(RAW.rows).reduce((a,b)=>b.length>a.length?b:a);
+ ['m0','m1','m2'].forEach((id,j)=>{$(id).innerHTML='<option value="-1">--</option>'+s.map((v,i)=>`<option value="${i}">${i+1}) ${v}</option>`).join('');$(id).value=RAW.c[j]});
+}
+['m0','m1','m2'].forEach((id,j)=>$(id).onchange=e=>{RAW.c[j]=+e.target.value;fill()});
+async function load(f){
+ try{
+  const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,lines=[];
+  for(let p=1;p<=doc.numPages;p++){
+   const items=(await(await doc.getPage(p)).getTextContent()).items.filter(t=>t.str.trim()).sort((a,b)=>b.transform[5]-a.transform[5]);
+   let g=[],y=null;const flush=()=>{if(g.length)lines.push(g.sort((a,b)=>a.transform[4]-b.transform[4]).map(t=>t.str).join(' ').replace(/\s+/g,' ').trim());g=[]};
+   for(const t of items){if(y!==null&&Math.abs(t.transform[5]-y)>3)flush();if(!g.length)y=t.transform[5];g.push(t)}flush();
+  }
+  const got=[],bad=[];
+  for(const l of lines){
+   const m=l.match(/^([A-Z][a-z]{2})\s?-\s?(\d{2})\s+(.*)$/);if(!m||!M.includes(m[1]))continue;
+   const t=m[3].replace(/,/g,'').split(' ');const d=t.map(parseFloat);
+   if(d.length<17){bad.push(m[1]+'-'+m[2]);continue}
+   const r=blank(m[1]+'-'+m[2]);[r.dr,r.hr,r.ap]=[d[0],d[1],d[2]];[r.qp,r.qd,r.qh]=[d[6],d[7],d[8]];
+   r.st=d.length>=18?d[14]:'';const nps=d.length>=18?d[15]:d[14];
+   if(d[3]!==Math.round(r.ap*r.dr/100))r.o.ad=d[3];
+   if(d[4]!==Math.round(r.ap*r.hr/100))r.o.ah=d[4];
+   if(nps!==val(r).nps)r.o.nps=nps;
+   r.drm=r.hrm=true;got.push(r);
+  }
+  RAW=null;
+  if(!got.length){
+   if(!lines.length)throw Error('Is PDF mein text nahi hai (scan/photo hai).');
+   const rows=generic(lines),ks=Object.keys(rows).sort((a,b)=>order(a)-order(b));
+   if(!ks.length)throw Error('Mahine wali lines nahi mili.');
+   const g=ks.map(k=>guess(rows[k])).find(Boolean);
+   RAW={rows,c:g||[-1,-1,-1]};
+   const t=lines.join('\n'),nm=t.match(/(?:Employee\s*)?Name\s*[:\-]+\s*([A-Za-z .]+?)(?=\s{2,}|\s+(?:Designation|Employee|PRAN|Code|ID)\b|$)/im),pr=t.match(/PRAN\D{0,10}(\d{12})/i);
+   F.forEach(x=>$(x[0]).value='');$('name').value=nm?nm[1].trim():'';$('pran').value=pr?pr[1]:'';
+   R=ks.map(blank);$('per').value=ks[0]+' TO '+ks[ks.length-1];draw();panel();fill();
+   $('msg').textContent=ks.length+' mahine mile.'+(g?' Drawn amount jaanch lein.':' Upar se PAY, D.A, H.R.A column chunein.');
+   return true;
+  }
+  panel();
+  const all=lines.join('\n');
+  const grab=(id,re)=>{const x=all.match(re);$(id).value=x?x[1].trim():''};
+  grab('name',/NAME\s*:-\s*(?!OF)(.*?)(?=DESIGNATION|$)/m);grab('des',/DESIGNATION\s*:-\s*(.*?)(?=CLASS|$)/m);grab('cls',/CLASS\s*:-\s*(.*)$/m);
+  grab('sch',/SCHOOL\s*:-\s*(.*?)(?=BLOCK|$)/m);grab('blk',/BLOCK\s*:-\s*(.*?)(?=DIST|$)/m);grab('dist',/DIST\s*:-\s*(.*)$/m);grab('pran',/PRAN\s*NO\s*:-\s*(\d+)/);
+  R=got;$('per').value=R[0].m+' TO '+R[R.length-1].m;draw();
+  const warn=R.filter(r=>'ad'in r.o).map(r=>r.m);
+  $('msg').textContent=R.length+' mahine bhar gaye.'+(warn.length?' Dhyan dein, DA rate se mel nahi: '+warn.join(', '):'')+(bad.length?' Ye line nahi padhi gayi: '+bad.join(', '):'');
+  return true;
+ }catch(err){$('msg').textContent='PDF nahi padhi gayi: '+err.message;return false}
+}
+let S=[],cur=0;
+const snap=()=>({R,RAW,lump:$('lump').value,f:F.map(x=>$(x[0]).value)});
+function show(i){cur=i;const d=S[i];R=d.R;RAW=d.RAW;$('lump').value=d.lump;F.forEach((x,k)=>$(x[0]).value=d.f[k]);draw();panel();$('msg').textContent=d.file}
+$('pick').onchange=e=>{Object.assign(S[cur],snap());show(+e.target.value)};
+async function hrms(doc){
+ const o={m:{},dist:'',name:'',pran:'',des:'',date:''};
+ for(let p=1;p<=doc.numPages;p++){
+  const it=(await(await doc.getPage(p)).getTextContent()).items.filter(t=>t.str.trim()).map(t=>({s:t.str.trim(),x:t.transform[4],y:t.transform[5]}));
+  const all=it.map(t=>t.s).join(' ').replace(/\s+/g,' ');
+  const g=(k,re)=>{const x=all.match(re);if(x&&!o[k])o[k]=x[1].trim()};
+  g('name',/Employee Name\s*:\s*(.*?)\s*Current/);g('pran',/PRAN No\s*:\s*(\d+)/);g('des',/Designation\s*:\s*(.*?)\s*Employee Name/);g('dist',/([A-Za-z]+)\s+Treasury/i);g('dist',/Treasury\s*(?:Office)?\s*[:\-,]?\s*([A-Z][A-Za-z]+)/);g('dist',/District [A-Za-z ]*?Office,?\s+([A-Za-z]+)\s*\(\d+\)/);g('date',/Generated on:\s*(\d\d-\d\d-\d{4})/);
+  const row=(a,hdr)=>{const out={};const top=hdr.filter(h=>h.y>a.y).sort((p,q)=>p.y-q.y)[0];if(!top)return out;
+   const h=hdr.filter(h=>Math.abs(h.y-top.y)<3);
+   for(const t of it){if(Math.abs(t.y-a.y)>4||!/^\d+$/.test(t.s))continue;const c=h.find(h=>Math.abs(t.x-h.x-6)<22);
+    if(c){const n=it.find(z=>Math.abs(z.y-c.y)<3&&z.x>c.x&&z.x-c.x<35&&M.includes(z.s));if(n)out[n.s+'-'+c.s.slice(2,4)]=+t.s}}
+   return out};
+  const hdr=it.filter(t=>/^20\d\d-$/.test(t.s));
+  const put=(k,a)=>{if(!a)return;const v=row(a,hdr);for(const m in v)if(v[m])(o.m[m]=o.m[m]||{})[k]=v[m]};
+  const lab=s=>it.find(t=>t.s.startsWith(s)&&t.x<100);
+  put('b',lab('Basic'));put('d',lab('Dearness'));put('h',lab('House'));
+  if(p===1){const a=it.filter(t=>t.x<100&&/^DA\b/.test(t.s));put('a',a[0]);put('g',a[1])}
+ }
+ return o.pran&&Object.values(o.m).some(v=>v.b)?o:null;
+}
+function adjust(rows){
+ const rate=r=>n(r.qp)?Math.round(n(r.qd)/n(r.qp)*100)/100:0;
+ rows.map((r,i)=>({r,i,net:n(r.paid),g:r.g})).filter(a=>a.net&&a.g).forEach(a=>{
+  const parts=[],nr=rate(a.r);let sum=0;
+  for(let j=a.i-1;j>=0&&sum<a.g-3;j--){const d=Math.round((nr-rate(rows[j]))*n(rows[j].qp));
+   if(!n(rows[j].qp)||d<=0){if(parts.length)break;continue}parts.unshift([rows[j],d]);sum+=d}
+  const src=`DA Arrear ₹${a.net} (${a.r.m} mein mila)`;
+  if(Math.abs(sum-a.g)>5){a.r.src=src+' [kis mahine ka hai, pata nahi chala]';return}
+  a.r.paid=n(a.r.paid)-a.net||'';let used=0;
+  parts.forEach(([r,d],k)=>{const s=k===parts.length-1?a.net-used:Math.round(a.net*d/sum);used+=s;r.paid=n(r.paid)+s;r.src=src});
+ });
+ return rows;
+}
+function addArr(){
+ const a=n($('am').value),i=+$('bf').value,j=+$('bt').value;if(!a||j<i)return $('msg').textContent='Arrear rakam aur mahine sahi chunein.';
+ const k=j-i+1,s=Math.round(a/k);
+ for(let x=i;x<=j;x++){R[x].paid=n(R[x].paid)+(x===j?a-s*(k-1):s);R[x].src='Arrear ₹'+a}
+ $('am').value='';calc();
+}
+function range(ks){ks.sort((a,b)=>order(a)-order(b));const out=[];let[m,y]=ks[0].split('-');let i=M.indexOf(m);y=+y;
+ for(;;){const k=M[i]+'-'+String(y).padStart(2,'0');out.push(k);if(k===ks[ks.length-1]||out.length>240)return out;if(++i>11){i=0;y++}}}
+$('pdf').onchange=async e=>{
+ const all=[...e.target.files];if(!all.length)return;
+ $('msg').textContent='PDF padhi ja rahi hai...';
+ const done=[],fail=[],H={};
+ for(const f of all.slice(0,10)){
+  try{const o=await hrms(await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise);
+   if(o){(H[o.pran]=H[o.pran]||[]).push(o);continue}}catch(x){}
+  $('lump').value=0;if(await load(f))done.push({...snap(),file:f.name});else fail.push(f.name+' ('+$('msg').textContent+')');
+ }
+ e.target.value='';
+ const day=s=>s.split('-').reverse().join('');
+ for(const list of Object.values(H)){
+  const m={};list.sort((a,b)=>day(a.date).localeCompare(day(b.date))).forEach(o=>Object.assign(m,o.m));
+  const o=list[list.length-1];
+  const rows=range(Object.keys(m)).map(k=>{const r=blank(k),v=m[k]||{};r.qp=v.b??'';r.qd=v.d??'';r.qh=v.h??'';r.paid=v.a??'';r.g=v.g;return r});adjust(rows);
+  const info={dist:o.dist.toUpperCase(),name:o.name,des:o.des,pran:o.pran,per:rows[0].m+' TO '+rows[rows.length-1].m};
+  done.unshift({R:rows,RAW:null,lump:0,f:F.map(x=>info[x[0]]||''),file:o.name});
+ }
+ const note=(all.length>10?' Sirf pehli 10 PDF li gayi.':'')+(fail.length?' Nahi padhi gayi: '+fail.join(', '):'');
+ if(done.length){S=done;$('pick').innerHTML='';S.forEach((d,i)=>$('pick').add(new Option((i+1)+'. '+(d.f[0]||d.file),i)));$('pick').style.display='';show(0)}
+ $('msg').textContent=(all.slice(0,10).length-fail.length)+' PDF padhi gayi, '+done.length+' statement bane.'+note+' Ab Adm. PAY, DA%, HRA% bharein.';
+};
+$('font').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ try{document.fonts.add(await new FontFace('UploadedKokila',await f.arrayBuffer()).load());$('msg').textContent='Kokila font lag gaya.'}
+ catch(x){$('msg').textContent='Ye font file nahi khuli.'}};
+$('info').addEventListener('input',e=>{const t=e.target,a=t.selectionStart,b=t.selectionEnd;t.value=t.value.toUpperCase();t.setSelectionRange(a,b)});
+const KEY='salaryArrearV1';
+let DA=[['2024-07',53],['2025-01',55],['2025-07',58],['2026-01',60]],ready=false;
+const state=()=>({S,cur,DA,now:snap()});
+function save(){
+ if(!ready)return;
+ try{localStorage.setItem(KEY,JSON.stringify(state()));$('sv').textContent='✓ Auto save hua '+new Date().toLocaleTimeString()}
+ catch(e){$('sv').textContent='Auto save nahi ho raha. "Backup save" dabayein.'}
+}
+function apply(x){
+ S=x.S||[];cur=x.cur||0;DA=x.DA||DA;const d=x.now;
+ if(S.length){$('pick').innerHTML='';S.forEach((d,i)=>$('pick').add(new Option((i+1)+'. '+(d.f[0]||d.file),i)));$('pick').value=cur;S[cur]={...S[cur],...d}}
+ $('pick').style.display=S.length?'':'none';
+ R=d.R;RAW=d.RAW;$('lump').value=d.lump;F.forEach((f,k)=>$(f[0]).value=d.f[k]);
+ const ym=k=>'20'+k.slice(4)+'-'+String(M.indexOf(k.slice(0,3))+1).padStart(2,'0');
+ $('from').value=ym(R[0].m);$('to').value=ym(R[R.length-1].m);
+ drawDA();draw();panel();
+}
+function drawDA(){
+ DA.sort((a,b)=>a[0].localeCompare(b[0]));
+ $('da').innerHTML=DA.map((d,i)=>`<span class="dai"><input type="month" value="${d[0]}" onchange="DA[${i}][0]=this.value;drawDA();calc();save()"> se <input type="number" value="${d[1]}" onchange="DA[${i}][1]=+this.value;drawDA();calc();save()">% ${i?`<b>(${d[1]-DA[i-1][1]>=0?'+':''}${d[1]-DA[i-1][1]}% badha)</b>`:''} <button onclick="DA.splice(${i},1);drawDA();calc();save()">✕</button></span>`).join('');
+}
+function addDA(){DA.push(['2026-07',DA.length?DA[DA.length-1][1]:0]);drawDA();calc();save()}
+function useDA(){
+ let c=0;
+ R.forEach(r=>{const k='20'+r.m.slice(4)+'-'+String(M.indexOf(r.m.slice(0,3))+1).padStart(2,'0');const d=DA.filter(d=>d[0]&&d[0]<=k).pop();if(d){r.drm=false;delete r.o.ad;c++}});
+ calc();$('msg').textContent=c+' mahino mein D.A rate lag gaya.';
+}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state())],{type:'application/json'}));a.download='arrear_backup.json';a.click()}
+async function restore(f){try{apply(JSON.parse(await f.text()));save()}catch(e){$('msg').textContent='Backup file nahi khuli.'}}
+function fresh(){if(!confirm('Sara bhara hua data mitana hai?'))return;ready=false;try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
+let old=null;try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+try{if(old)apply(old);else{drawDA();make()}}catch(e){drawDA();make()}
+ready=true;save();
+document.addEventListener('input',save);
+</script></body></html>
