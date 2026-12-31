@@ -106,7 +106,7 @@ function val(r){
  const v={};const pick=(k,a)=>v[k]=k in r.o?n(r.o[k]):a;
  v.ap=n(r.ap);pick('ad',Math.round(v.ap*n(r.dr)/100));pick('ah',Math.round(v.ap*n(r.hr)/100));v.at=v.ap+v.ad+v.ah;
  v.qt=n(r.qp)+n(r.qd)+n(r.qh);
- const z=r.ap==='';v.xp=z?0:v.ap-n(r.qp);v.xd=z?0:v.ad-n(r.qd);v.xh=z?0:v.ah-n(r.qh);v.xt=v.xp+v.xd+v.xh;
+ const z=r.ap===''||r.qp==='';v.xp=z?0:v.ap-n(r.qp);v.xd=z?0:v.ad-n(r.qd);v.xh=z?0:v.ah-n(r.qh);v.xt=v.xp+v.xd+v.xh;
  pick('nps',Math.max(0,Math.round((v.xp+v.xd)*.1)));
  v.tt=n(r.st)+v.nps;v.net=v.xt-v.tt;v.bal=v.net-n(r.paid);return v;
 }
@@ -133,8 +133,9 @@ function calc(){
  $('tf').innerHTML='<tr><td colspan="3">TOTAL</td>'+COL.slice(2).map(c=>`<td>${T[c]||0}</td>`).join('')+'</tr>';
  const net=T.net||0,pm=T.paid||0,fin=net-pm-n($('lump').value);
  const G={};
- R.forEach((r,i)=>{const on=!!n(r.paid);$('tb').rows[i].classList.toggle('arr',on);if(on){const k=r.src||'ARREAR PAID';(G[k]=G[k]||[]).push(r.m)}});
- $('arr').innerHTML=Object.entries(G).map(([k,m])=>`${k}: <u>${m[0]}${m.length>1?' TO '+m[m.length-1]:''}</u> ADJUSTED`).join('<br>');
+ R.forEach((r,i)=>{const on=!!n(r.paid);$('tb').rows[i].classList.toggle('arr',on);if(on){(r.src||'ARREAR PAID').split('|').forEach(k=>(G[k]=G[k]||[]).push(r.m))}});
+ const miss=R.filter(r=>r.qp===''&&r.ap!=='').map(r=>r.m);
+ $('arr').innerHTML=Object.entries(G).map(([k,m])=>`${k}: <u>${m[0]}${m.length>1?' TO '+m[m.length-1]:''}</u> ADJUSTED`).concat(miss.length?[`DRAWN SALARY NOT FOUND, NOT COUNTED: ${miss.join(', ')}`]:[]).join('<br>');
  $('net').textContent=net;$('paidm').textContent=pm;
  $('final').textContent=(fin<0?'EXCESS PAYMENT (TO BE REFUNDED): ₹':'BALANCE ARREAR PAYABLE: ₹')+Math.abs(fin);
  $('words').textContent='Rupees '+words(Math.abs(fin))+' Only';
@@ -272,20 +273,25 @@ async function hrms(doc){
   const put=(k,a)=>{if(!a)return;const v=row(a,hdr);for(const m in v)if(v[m])(o.m[m]=o.m[m]||{})[k]=v[m]};
   const lab=s=>it.find(t=>t.s.startsWith(s)&&t.x<100);
   put('b',lab('Basic'));put('d',lab('Dearness'));put('h',lab('House'));
-  if(p===1){const a=it.filter(t=>t.x<100&&/^DA\b/.test(t.s));put('a',a[0]);put('g',a[1])}
+  if(p===1){const a=it.filter(t=>t.x<100&&/^DA\b/.test(t.s));put('a',a[0]);put('g',a[1]);
+   const au=it.filter(t=>t.x<100&&t.s.startsWith('Automatic'));put('sa',au[0]);put('sg',au[1])}
  }
  return o.pran&&Object.values(o.m).some(v=>v.b)?o:null;
 }
 function adjust(rows){
  const rate=r=>n(r.qp)?Math.round(n(r.qd)/n(r.qp)*100)/100:0;
- rows.map((r,i)=>({r,i,net:n(r.paid),g:r.g})).filter(a=>a.net&&a.g).forEach(a=>{
-  const parts=[],nr=rate(a.r);let sum=0;
-  for(let j=a.i-1;j>=0&&sum<a.g-3;j--){const d=Math.round((nr-rate(rows[j]))*n(rows[j].qp));
-   if(!n(rows[j].qp)||d<=0){if(parts.length)break;continue}parts.unshift([rows[j],d]);sum+=d}
-  const src=`DA Arrear ₹${a.net} (${a.r.m} PAID)`;
-  if(Math.abs(sum-a.g)>5){a.r.src=src+' [PERIOD NOT FOUND]';return}
-  a.r.paid=n(a.r.paid)-a.net||'';let used=0;
-  parts.forEach(([r,d],k)=>{const s=k===parts.length-1?a.net-used:Math.round(a.net*d/sum);used+=s;r.paid=n(r.paid)+s;r.src=src});
+ const give=(parts,net,label)=>{const sum=parts.reduce((t,p)=>t+p[1],0);let used=0;
+  parts.forEach(([r,d],k)=>{const x=k===parts.length-1?net-used:Math.round(net*d/sum);used+=x;r.paid=n(r.paid)+x;r.src=r.src?r.src+'|'+label:label})};
+ rows.forEach((r,i)=>{
+  let last=i;while(last>0&&!n(rows[last].qp))last--;
+  if(r.da){const nr=rate(rows[last]),parts=[];let sum=0;
+   for(let j=i-1;j>=0&&sum<r.g-3;j--){const d=Math.round((nr-rate(rows[j]))*n(rows[j].qp));
+    if(!n(rows[j].qp)||d<=0){if(parts.length)break;continue}parts.unshift([rows[j],d]);sum+=d}
+   const label=`DA Arrear ₹${r.da} (${r.m} PAID)`;
+   give(Math.abs(sum-r.g)<=5?parts:[[r,1]],r.da,label+(Math.abs(sum-r.g)<=5?'':' [PERIOD NOT FOUND]'))}
+  if(r.sa){const ref=n(rows[last].qp);
+   let parts=rows.slice(0,i).filter(x=>n(x.qp)&&n(x.qp)<ref*.95).map(x=>[x,n(x.qp)]);
+   give(parts.length?parts:[[r,1]],r.sa,`Salary Arrear Bill ₹${r.sa} (${r.m} PAID)`+(parts.length?'':' [PERIOD NOT FOUND]'))}
  });
  return rows;
 }
@@ -311,7 +317,9 @@ $('pdf').onchange=async e=>{
  for(const list of Object.values(H)){
   const m={};list.sort((a,b)=>day(a.date).localeCompare(day(b.date))).forEach(o=>Object.assign(m,o.m));
   const o=list[list.length-1];
-  const rows=range(Object.keys(m)).map(k=>{const r=blank(k),v=m[k]||{};r.qp=v.b??'';r.qd=v.d??'';r.qh=v.h??'';r.paid=v.a??'';r.g=v.g;return r});adjust(rows);
+  const rows=range(Object.keys(m)).map(k=>{const r=blank(k),v=m[k]||{};r.qp=v.b??'';r.qd=v.d??'';r.qh=v.h??'';r.da=v.a;r.g=v.g;r.sa=v.sa;return r});adjust(rows);
+  const prev=[snap(),...S].find(x=>x&&x.f[6]===o.pran);
+  if(prev)rows.forEach(r=>{const q=prev.R.find(x=>x.m===r.m);if(q){r.ap=q.ap;r.o=q.o;r.drm=q.drm;r.hrm=q.hrm;if(q.drm)r.dr=q.dr;if(q.hrm)r.hr=q.hr}});
   const info={dist:o.dist.toUpperCase(),name:o.name,des:o.des,pran:o.pran,per:rows[0].m+' TO '+rows[rows.length-1].m};
   done.unshift({R:rows,RAW:null,lump:0,f:F.map(x=>info[x[0]]||''),file:o.name});
  }
