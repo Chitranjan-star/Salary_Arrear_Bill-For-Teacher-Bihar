@@ -117,16 +117,34 @@ function draw(){
  const opt=R.map((r,i)=>`<option value="${i}">${r.m}</option>`).join('');
  $('bf').innerHTML=$('bt').innerHTML=opt;$('bt').value=R.length-1;$('dm').innerHTML=$('bf').innerHTML;calc();
 }
+function fillAdm(rows){
+ const sal=rows.map((r,i)=>(r.src||'').includes('Salary')?i:-1).filter(i=>i>=0);if(!sal.length)return;
+ const next=rows.slice(sal[sal.length-1]+1).find(r=>n(r.qp));if(!next)return;
+ const full=Math.max(...sal.map(i=>n(rows[i].qp)));
+ rows.forEach((r,i)=>{if(r.ap!==''||!n(r.qp)||i<sal[0])return;
+  r.ap=String(sal.includes(i)?Math.round(n(next.qp)*n(r.qp)/full):n(r.qp))});
+}
+// paid arrear is set off month by month; only the real excess is left over
+function allot(){
+ const f=R.map((r,i)=>r.src&&n(r.paid)?i:-1).filter(i=>i>=0),A={};if(!f.length)return A;
+ let end=f[f.length-1]+1,pool=f.reduce((t,i)=>t+n(R[i].paid),0);
+ f.forEach(i=>(R[i].src.match(/[A-Z][a-z]{2}-\d\d(?= PAID)/g)||[]).forEach(m=>{const k=R.findIndex(r=>r.m===m);if(k>end)end=k}));
+ for(let i=f[0];i<end;i++)if(R[i].qp!==''&&R[i].ap==='')return A;
+ for(let i=f[0];i<end;i++){A[i]=Math.min(pool,Math.max(0,val(R[i]).net));pool-=A[i]}
+ A[f[f.length-1]]+=pool;return A;
+}
 function calc(){
  const T={};
  R.forEach((r,i)=>{const k='20'+r.m.slice(4)+'-'+String(M.indexOf(r.m.slice(0,3))+1).padStart(2,'0'),d=DA.filter(d=>d[0]&&d[0]<=k).pop();
   if(!r.drm&&d)r.dr=d[1];
   if(!r.hrm&&n(r.qp))r.hr=Math.round(n(r.qh)/n(r.qp)*1000)/10;
-  const v=val(r);
+  });
+ const A=allot();
+ R.forEach((r,i)=>{const v=val(r);if(i in A){v.paid=A[i];v.bal=v.net-A[i]}
   COL.forEach(c=>{
    if(!['dr','hr'].includes(c))T[c]=(T[c]||0)+(c in v?v[c]:n(r[c]));
    const el=document.querySelector(`[data-i="${i}"][data-c="${c}"]`);
-   if(el){if(el!==document.activeElement)el.value=AUTO.includes(c)?v[c]:r[c];el.classList.toggle('man',c in r.o)}
+   if(el){if(el!==document.activeElement)el.value=AUTO.includes(c)||(c==='paid'&&i in A)?v[c]:r[c];el.classList.toggle('man',c in r.o)}
    else document.querySelector(`[data-r="${i}-${c}"]`).textContent=v[c];
   });
  });
@@ -134,8 +152,9 @@ function calc(){
  const net=T.net||0,pm=T.paid||0,fin=net-pm-n($('lump').value);
  const G={};
  R.forEach((r,i)=>{const on=!!n(r.paid);$('tb').rows[i].classList.toggle('arr',on);if(on){(r.src||'ARREAR PAID').split('|').forEach(k=>(G[k]=G[k]||[]).push(r.m))}});
+ const noAdm=R.filter(r=>r.ap===''&&r.qp!=='').map(r=>r.m);
  const miss=R.filter(r=>r.qp===''&&r.ap!=='').map(r=>r.m);
- $('arr').innerHTML=Object.entries(G).map(([k,m])=>`${k}: <u>${m[0]}${m.length>1?' TO '+m[m.length-1]:''}</u> ADJUSTED`).concat(miss.length?[`DRAWN SALARY NOT FOUND, NOT COUNTED: ${miss.join(', ')}`]:[]).join('<br>');
+ $('arr').innerHTML=Object.entries(G).map(([k,m])=>`${k}: <u>${m[0]}${m.length>1?' TO '+m[m.length-1]:''}</u> ADJUSTED`).concat(miss.length?[`DRAWN SALARY NOT FOUND, NOT COUNTED: ${miss.join(', ')}`]:[]).concat(noAdm.length&&noAdm.length<R.length?[`ADM. PAY EMPTY: ${noAdm.join(', ')}`]:[]).join('<br>');
  $('net').textContent=net;$('paidm').textContent=pm;
  $('final').textContent=(fin<0?'EXCESS PAYMENT (TO BE REFUNDED): ₹':'BALANCE ARREAR PAYABLE: ₹')+Math.abs(fin);
  $('words').textContent='Rupees '+words(Math.abs(fin))+' Only';
@@ -156,6 +175,7 @@ function setAdm(r,c,v){const rk=c==='ad'?'dr':'hr';
  else if(v===''){delete r.o[c];r[rk+'m']=false}else r.o[c]=v;}
 const drawnAmt=(r,v)=>v.endsWith('%')&&n(r.qp)?Math.round(n(r.qp)*n(v.slice(0,-1))/100):v;
 $('tb').oninput=e=>{const{i,c}=e.target.dataset,r=R[i];let v=clean(e.target.value);
+ if(c==='paid')delete r.src;
  if(c==='ad'||c==='ah')setAdm(r,c,v);
  else if(c==='nps'){v===''?delete r.o.nps:r.o.nps=v}
  else{if(c==='dr'||c==='hr'){v=v.replace('%','');r[c+'m']=v!==''}r[c]=v}
@@ -320,6 +340,7 @@ $('pdf').onchange=async e=>{
   const rows=range(Object.keys(m)).map(k=>{const r=blank(k),v=m[k]||{};r.qp=v.b??'';r.qd=v.d??'';r.qh=v.h??'';r.da=v.a;r.g=v.g;r.sa=v.sa;return r});adjust(rows);
   const prev=[snap(),...S].find(x=>x&&x.f[6]===o.pran);
   if(prev)rows.forEach(r=>{const q=prev.R.find(x=>x.m===r.m);if(q){r.ap=q.ap;r.o=q.o;r.drm=q.drm;r.hrm=q.hrm;if(q.drm)r.dr=q.dr;if(q.hrm)r.hr=q.hr}});
+  fillAdm(rows);
   const info={dist:o.dist.toUpperCase(),name:o.name,des:o.des,pran:o.pran,per:rows[0].m+' TO '+rows[rows.length-1].m};
   done.unshift({R:rows,RAW:null,lump:0,f:F.map(x=>info[x[0]]||''),file:o.name});
  }
@@ -379,7 +400,7 @@ function apply(x){
  R=d.R;RAW=d.RAW;$('lump').value=d.lump;F.forEach((f,k)=>$(f[0]).value=d.f[k]);
  const ym=k=>'20'+k.slice(4)+'-'+String(M.indexOf(k.slice(0,3))+1).padStart(2,'0');
  $('from').value=ym(R[0].m);$('to').value=ym(R[R.length-1].m);
- drawDA();draw();panel();
+ fillAdm(R);drawDA();draw();panel();
 }
 function drawDA(){
  DA.sort((a,b)=>a[0].localeCompare(b[0]));
